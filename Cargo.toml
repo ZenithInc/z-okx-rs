@@ -1,0 +1,74 @@
+[package]
+name = "z-okx-rs"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.96"
+license = "MIT OR Apache-2.0"
+description = "Typed async Rust client for the OKX V5 REST and WebSocket APIs"
+repository = "https://github.com/ZenithInc/z-okx-rs"
+homepage = "https://github.com/ZenithInc/z-okx-rs"
+documentation = "https://docs.rs/z-okx-rs"
+readme = "README.md"
+keywords = ["okx", "exchange", "trading", "websocket", "async"]
+categories = ["api-bindings", "asynchronous"]
+include = [
+    "src/**",
+    "tests/**",
+    "examples/**",
+    "Cargo.toml",
+    "Cargo.lock",
+    "README.md",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "LICENSE-MIT",
+    "LICENSE-APACHE",
+]
+
+[features]
+default = ["rest", "ws", "rustls-tls"]
+rest = ["dep:reqwest"]
+ws = ["dep:futures-util", "dep:tokio-tungstenite", "dep:tokio-util"]
+rustls-tls = [
+    "reqwest?/rustls-tls-native-roots",
+    "tokio-tungstenite?/rustls-tls-native-roots",
+]
+
+[dependencies]
+base64 = "0.22"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+hmac = "0.12"
+rust_decimal = "1.39"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+thiserror = "2.0"
+tokio = { version = "1.48", features = ["macros", "rt", "sync", "time"] }
+tracing = "0.1"
+url = "2.5"
+
+futures-util = { version = "0.3", optional = true, features = ["sink"] }
+reqwest = { version = "0.12", optional = true, default-features = false, features = ["json"] }
+tokio-tungstenite = { version = "0.26", optional = true, default-features = false, features = ["connect", "handshake"] }
+tokio-util = { version = "0.7", optional = true, features = ["rt"] }
+
+[dev-dependencies]
+tokio = { version = "1.48", features = ["full"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+must_use_candidate = "allow"
+# These public APIs all return the crate's typed Error enum; repeating every
+# variant on every endpoint obscures the protocol documentation.
+missing_errors_doc = "allow"
+# Keeping each connection lifecycle together makes ACK/reconnect ordering
+# auditable, and broadcast events stay allocation-free for the hot path.
+too_many_lines = "allow"
+large_enum_variant = "allow"
+# Serde's serialize_with callback receives &Option<T> by contract.
+ref_option = "allow"

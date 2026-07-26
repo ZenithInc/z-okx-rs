@@ -1,0 +1,25 @@
+{
+  "arg": {
+    "channel": "orders",
+    "instType": "SPOT"
+  },
+  "data": [
+    {
+      "instId": "BTC-USDT",
+      "clOrdId": "another-application-1",
+      "ordId": "2510789768709120",
+      "side": "buy",
+      "state": "partially_filled",
+      "fillPx": "8446",
+      "fillSz": "0.001",
+      "accFillSz": "0.001",
+      "avgPx": "8446",
+      "sz": "0.002",
+      "fillFee": "-0.000008446",
+      "fillFeeCcy": "USDT",
+      "fee": "-0.000016892",
+      "feeCcy": "USDT",
+      "uTime": "1700000000000"
+    }
+  ]
+}
