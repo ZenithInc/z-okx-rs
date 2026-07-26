@@ -102,12 +102,34 @@ impl RestClient {
         )
     }
 
+    pub async fn cancel_order(
+        &self,
+        order: &CancelOrderRequest,
+    ) -> Result<BatchOutcome<OrderResult>> {
+        order.validate()?;
+        to_outcome(self.post("/api/v5/trade/cancel-order", order, true).await?)
+    }
+
     pub async fn pending_orders(&self, instrument: &InstrumentId) -> Result<Vec<PendingOrder>> {
+        self.pending_orders_scoped(Some(instrument)).await
+    }
+
+    pub async fn pending_orders_all(&self) -> Result<Vec<PendingOrder>> {
+        self.pending_orders_scoped(None).await
+    }
+
+    async fn pending_orders_scoped(
+        &self,
+        instrument: Option<&InstrumentId>,
+    ) -> Result<Vec<PendingOrder>> {
         let mut result = Vec::new();
         let mut after: Option<OrderId> = None;
         let mut seen = HashSet::new();
         for page in 0..100 {
-            let mut pairs = vec![("limit", "100"), ("instId", instrument.as_str())];
+            let mut pairs = vec![("limit", "100")];
+            if let Some(instrument) = instrument {
+                pairs.push(("instId", instrument.as_str()));
+            }
             if let Some(after) = &after {
                 pairs.push(("after", after.as_str()));
             }

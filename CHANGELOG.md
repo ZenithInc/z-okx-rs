@@ -12,6 +12,9 @@ and this project follows [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Typed OKX V5 REST clients for market, account, and order operations.
+- Spot instrument metadata, account-wide balance/position snapshots, order
+  details, regular/algo pending orders and cancellation, and fill/order history
+  endpoints used for reconciliation.
 - Public and authenticated WebSocket clients with subscription
   acknowledgement, heartbeat, reconnect, and order-book sequence validation.
 - Decimal wire types, forward-compatible enums, redacted credentials, demo

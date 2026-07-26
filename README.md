@@ -45,8 +45,12 @@ values when your OKX account belongs to a regional API environment.
 ## API coverage
 
 - Public REST ticker.
-- Account configuration, positions, currency balance, and trade fee queries.
+- Account configuration, all/scoped positions, all/scoped currency balances,
+  and trade fee queries.
 - Single and batch place, amend, and cancel operations.
+- Spot instrument rules, authoritative order details, regular/algo pending
+  orders, and regular/algo cancellation.
+- Fill history plus paginated regular and algo order-history pages.
 - Paginated pending-order queries and bounded batch cancellation.
 - `bbo-tbt`, `books`, `books5`, and `trades` public WebSocket channels.
 - Authenticated private `orders` WebSocket subscriptions.

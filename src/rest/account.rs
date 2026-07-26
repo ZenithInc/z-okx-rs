@@ -5,6 +5,7 @@ use crate::types::{
 use crate::{Error, Result};
 use rust_decimal::Decimal;
 use serde::Deserialize;
+use std::collections::HashSet;
 
 #[derive(Debug, Deserialize)]
 struct TradeFeeWire {
@@ -88,22 +89,47 @@ impl RestClient {
                 average_entry_price: Decimal::ZERO,
             });
         };
-        let cash = parse_nonnegative("cashBal", &detail.cash_balance, false)?;
-        let frozen = parse_nonnegative("frozenBal", &detail.frozen_balance, false)?;
-        let available = if detail.available_balance.trim().is_empty() {
-            (cash - frozen).max(Decimal::ZERO)
-        } else {
-            parse_nonnegative("availBal", &detail.available_balance, false)?
-        };
-        Ok(CurrencyBalance {
-            currency: detail.ccy,
-            cash_balance: cash,
-            available_balance: available,
-            frozen_balance: frozen,
-            liability: parse_nonnegative("liab", &detail.liability, true)?,
-            average_entry_price: parse_nonnegative("accAvgPx", &detail.average_entry_price, true)?,
-        })
+        balance_from_wire(detail)
     }
+
+    pub async fn all_currency_balances(&self) -> Result<Vec<CurrencyBalance>> {
+        let accounts: Vec<AccountBalanceWire> = self.get_private("/api/v5/account/balance").await?;
+        let mut seen = HashSet::new();
+        accounts
+            .into_iter()
+            .flat_map(|account| account.details)
+            .map(|detail| {
+                if detail.ccy.trim().is_empty() || !seen.insert(detail.ccy.clone()) {
+                    return Err(Error::Protocol(
+                        "account balance contains a missing or duplicate currency".to_owned(),
+                    ));
+                }
+                balance_from_wire(detail)
+            })
+            .collect()
+    }
+
+    pub async fn all_positions(&self) -> Result<Vec<Position>> {
+        self.get_private("/api/v5/account/positions").await
+    }
+}
+
+fn balance_from_wire(detail: BalanceDetailWire) -> Result<CurrencyBalance> {
+    let cash = parse_nonnegative("cashBal", &detail.cash_balance, false)?;
+    let frozen = parse_nonnegative("frozenBal", &detail.frozen_balance, false)?;
+    let available = if detail.available_balance.trim().is_empty() {
+        (cash - frozen).max(Decimal::ZERO)
+    } else {
+        parse_nonnegative("availBal", &detail.available_balance, false)?
+    };
+    Ok(CurrencyBalance {
+        currency: detail.ccy,
+        cash_balance: cash,
+        available_balance: available,
+        frozen_balance: frozen,
+        liability: parse_nonnegative("liab", &detail.liability, true)?,
+        average_entry_price: parse_nonnegative("accAvgPx", &detail.average_entry_price, true)?,
+    })
 }
 
 fn parse_fee_rate(field: &'static str, value: &str) -> Result<Decimal> {

@@ -214,6 +214,14 @@ string_id!(/// Exchange-assigned order identifier.
     OrderId, "order ID");
 string_id!(/// Client-assigned order identifier.
     ClientOrderId, "client order ID");
+string_id!(/// Exchange-assigned algo order identifier.
+    AlgoOrderId, "algo order ID");
+string_id!(/// Client-assigned algo order identifier.
+    AlgoClientOrderId, "algo client order ID");
+string_id!(/// Exchange-assigned trade identifier.
+    TradeId, "trade ID");
+string_id!(/// Exchange bill identifier used as a fill-history cursor.
+    BillId, "bill ID");
 
 /// Unix timestamp in milliseconds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]

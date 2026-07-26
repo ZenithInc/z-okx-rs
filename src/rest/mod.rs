@@ -2,6 +2,7 @@
 
 mod account;
 mod market;
+mod reconciliation;
 mod trade;
 
 use crate::auth::{iso_timestamp_now, rest_auth};
@@ -15,6 +16,10 @@ use std::time::Duration;
 pub use crate::types::{
     AccountConfig, AmendOrderRequest, BatchOutcome, CancelOrderRequest, CurrencyBalance,
     OrderRequest, OrderResult, PendingOrder, Position, Ticker, TradeFeeRates,
+};
+pub use reconciliation::{
+    AlgoOrderHistory, AlgoOrderResult, FillHistory, OrderDetails, OrderHistory, PendingAlgoOrder,
+    SpotInstrument,
 };
 
 /// Async REST client. Public-only clients cannot accidentally call authenticated methods.

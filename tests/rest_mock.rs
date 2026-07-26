@@ -6,7 +6,7 @@ use tokio::net::TcpListener;
 use tokio::sync::oneshot;
 use z_okx_rs::auth::sign;
 use z_okx_rs::rest::RestClient;
-use z_okx_rs::types::InstrumentId;
+use z_okx_rs::types::{BillId, InstrumentId};
 use z_okx_rs::{ClientConfig, Credentials, EndpointSet, Environment};
 
 async fn spawn_http_server(
@@ -67,6 +67,13 @@ fn headers(request: &str) -> HashMap<String, String> {
         .filter_map(|line| line.split_once(':'))
         .map(|(name, value)| (name.to_ascii_lowercase(), value.trim().to_owned()))
         .collect()
+}
+
+fn authenticated_client(rest: String) -> RestClient {
+    let credentials = Credentials::new("synthetic-key", "synthetic-secret", "synthetic-passphrase")
+        .expect("credentials");
+    RestClient::authenticated(config(rest, Environment::Demo), credentials)
+        .expect("authenticated client")
 }
 
 #[tokio::test]
@@ -136,5 +143,86 @@ async fn private_get_signs_exact_path_and_sets_demo_header() {
         Some("1")
     );
     assert!(!request.contains("synthetic-secret"));
+    server.await.expect("mock server");
+}
+
+#[tokio::test]
+async fn fill_history_clamps_limit_encodes_cursor_and_uses_fill_time() {
+    let body = r#"{"code":"0","msg":"","data":[{
+        "tradeId":"trade-1",
+        "billId":"bill-10",
+        "ordId":"order-1",
+        "clOrdId":"client-1",
+        "instId":"BTC-USDT",
+        "side":"buy",
+        "fillPx":"50000.25",
+        "fillSz":"0.001",
+        "fillTime":"1700000000123",
+        "ts":"1700000000456",
+        "tag":"example",
+        "fee":"-0.000001",
+        "feeCcy":"BTC"
+    }]}"#;
+    let (base_url, request, server) = spawn_http_server(body).await;
+    let client = authenticated_client(base_url);
+
+    let fills = client
+        .fill_history_page(
+            &InstrumentId::new("BTC-USDT").expect("instrument"),
+            500,
+            Some(&BillId::new("bill/9").expect("bill ID")),
+        )
+        .await
+        .expect("fill history");
+    assert_eq!(fills.len(), 1);
+    assert_eq!(fills[0].timestamp.as_millis(), 1_700_000_000_123);
+    assert_eq!(fills[0].fill_price.to_string(), "50000.25");
+
+    let request = request.await.expect("captured request");
+    assert!(
+        request.starts_with(
+            "GET /api/v5/trade/fills-history?instType=SPOT&instId=BTC-USDT&limit=100&after=bill%2F9 HTTP/1.1\r\n"
+        ),
+        "unexpected request line: {}",
+        request.lines().next().unwrap_or_default()
+    );
+    server.await.expect("mock server");
+}
+
+#[tokio::test]
+async fn all_balances_preserve_authoritative_available_amounts() {
+    let body = r#"{"code":"0","msg":"","data":[{"details":[
+        {
+            "ccy":"BTC",
+            "cashBal":"1",
+            "availBal":"0.8",
+            "frozenBal":"0.2",
+            "liab":"0",
+            "accAvgPx":"50000"
+        },
+        {
+            "ccy":"USDT",
+            "cashBal":"100",
+            "availBal":"75",
+            "frozenBal":"25",
+            "liab":"5",
+            "accAvgPx":""
+        }
+    ]}]}"#;
+    let (base_url, request, server) = spawn_http_server(body).await;
+    let client = authenticated_client(base_url);
+
+    let balances = client.all_currency_balances().await.expect("all balances");
+    assert_eq!(balances.len(), 2);
+    assert_eq!(balances[0].currency, "BTC");
+    assert_eq!(balances[0].available_balance.to_string(), "0.8");
+    assert_eq!(balances[1].liability.to_string(), "5");
+
+    let request = request.await.expect("captured request");
+    assert!(
+        request.starts_with("GET /api/v5/account/balance HTTP/1.1\r\n"),
+        "unexpected request line: {}",
+        request.lines().next().unwrap_or_default()
+    );
     server.await.expect("mock server");
 }
